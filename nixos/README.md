@@ -1,67 +1,88 @@
-# NixOS flake + Home Manager
+# NixOS config: nixosimac
 
-## 0. Check first
-- `nixos-version`: this flake targets 26.11. If you are on an older release, the switch in step 4 also upgrades you. Read the release notes first.
-- If `/etc/nixos/configuration.nix` still imports Home Manager (`<home-manager/nixos>` or a `fetchTarball`) or sets `home-manager.users`, remove those lines.
+Flake-based NixOS setup in `~/nixos-config`, with home-manager loaded as a NixOS module. One rebuild applies both system and user changes.
 
-## 1. Enable flakes
-Add to `/etc/nixos/configuration.nix`:
+Run all commands from `~/nixos-config`.
 
-```nix
-nix.settings.experimental-features = [ "nix-command" "flakes" ];
-environment.systemPackages = [ pkgs.git ];  # or add git to your existing list
-```
+## Files
 
-Then run `sudo nixos-rebuild switch`.
+| File | Purpose |
+|---|---|
+| `flake.nix` | Inputs (nixpkgs, home-manager) and the `nixosimac` host |
+| `flake.lock` | Pinned versions. Commit it. |
+| `configuration.nix` | System settings and packages |
+| `hardware-configuration.nix` | Generated hardware settings |
+| `home.nix` | User settings and packages |
 
-## 2. Build the repo
-Put `flake.nix`, `home.nix` and `desktop.nix` in `~/dotfiles`, then:
+## Add or remove a package
 
-```bash
-cd ~/dotfiles
-cp /etc/nixos/configuration.nix /etc/nixos/hardware-configuration.nix .
-mkdir -p config
-for d in nvim alacritty waybar hypr wofi; do
-  if [ -e "config/$d" ]; then
-    echo "skip $d: already in the repo"
-  elif [ -e "$HOME/.config/$d" ]; then
-    cp -rL "$HOME/.config/$d" "config/$d" && mv "$HOME/.config/$d" "$HOME/.config/$d.bak"
-  else
-    mkdir "config/$d"
-    echo "note: no existing config for $d"
-  fi
-done
-```
-
-Run this from a terminal you can keep open: between now and step 4, apps will not find their config.
-
-## 3. Set your names
-Edit `flake.nix` and replace both `CHANGEME` values (`whoami`, `hostname`).
-
-## 4. Switch
-Flakes only see files that git tracks, so add them first.
+1. Edit `environment.systemPackages` (system) or `home.packages` (user).
+2. Run `git add` on any new files. The flake ignores untracked files.
+3. Apply:
 
 ```bash
-git init
-git add .
-sudo nixos-rebuild build --flake .#$(hostname)    # test build, changes nothing
-sudo nixos-rebuild switch --flake .#$(hostname)
-git add flake.lock && git commit -m "flake + home-manager"
+sudo nixos-rebuild switch --flake .#nixosimac
 ```
 
-If `build` leaves a `result` link, delete it and keep it out of git.
+## Update packages (same release)
 
-## 5. Check
-- `ls -l ~/.config/hypr` should show a symlink.
-- Once everything works, delete the `~/.config/*.bak` folders.
+```bash
+nix flake update
+nixos-rebuild build --flake .#nixosimac               # build only
+nix store diff-closures /run/current-system ./result  # review changes
+sudo nixos-rebuild switch --flake .#nixosimac         # apply
+git commit -am "flake: update inputs"
+git push origin main
+```
 
-## Later
-- Edit dotfiles in `~/dotfiles/config/`. No rebuild needed.
-- After changing a `.nix` file: `sudo nixos-rebuild switch --flake ~/dotfiles`
-- Update packages: `nix flake update --flake ~/dotfiles`, then rebuild.
-- Undo a bad switch: `sudo nixos-rebuild switch --rollback`, or pick an older generation at boot. This does not revert dotfile edits; use git for those.
+## Upgrade to a new release
 
-## Watch out
-- **Hyprland:** 0.57 drops `hyprland.conf` in favor of `hyprland.lua`. If you still use `.conf`, run `Hyprland --version` after switching and migrate if needed.
-- **Neovim:** Mason's downloaded language servers often fail on NixOS. Add those servers to `home.packages` instead.
-- **Secrets:** check `config/` and `configuration.nix` for tokens or password hashes before pushing the repo anywhere.
+1. Commit your working config.
+2. Read the [release notes](https://nixos.org/manual/nixos/unstable/release-notes) for each release you're crossing.
+3. In `flake.nix`, change **both** release numbers (`nixos-XX.YY` and `release-XX.YY`) to the new one.
+4. Run:
+
+```bash
+nix flake update
+sudo nixos-rebuild boot --flake .#nixosimac
+sudo reboot
+```
+
+5. Check with `nixos-version`, then commit and push.
+
+Do not change `system.stateVersion` or `home.stateVersion`.
+
+## Roll back
+
+Pick an older generation in the boot menu, or run:
+
+```bash
+sudo nixos-rebuild switch --rollback
+```
+
+This does not change your files. To undo uncommitted flake changes:
+
+```bash
+git restore flake.nix flake.lock
+```
+
+## Clean up old generations (manual)
+
+Clean up only after the current system has booted and works, for example a few days after an upgrade, or when disk space is low.
+
+```bash
+nixos-rebuild list-generations    # see what you have
+df -h / /boot                     # check free space
+
+# keep the 5 most recent system generations
+sudo nix-env --delete-generations +5 --profile /nix/var/nix/profiles/system
+
+# remove your user's generations older than 14 days
+nix-collect-garbage --delete-older-than 14d
+
+# free unused files, then update the boot menu
+sudo nix-collect-garbage
+sudo nixos-rebuild boot --flake .#nixosimac
+```
+
+**Avoid** `sudo nix-collect-garbage -d` unless you mean it. It deletes all old system generations, leaving nothing to roll back to.
