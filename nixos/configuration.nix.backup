@@ -1,0 +1,61 @@
+{ config, pkgs, lib, inputs, ... }:
+
+{
+  imports = [
+    ./hardware-configuration.nix
+  ];
+
+  # --- Nix / Flakes ---
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
+  nix.settings.auto-optimise-store = true;
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
+  };
+
+  nixpkgs.config.allowUnfree = true;
+
+  # --- Boot (systemd-boot / UEFI; adjust if you installed with GRUB) ---
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+
+  # --- Networking ---
+  networking.hostName = "nixos-darwin";
+  networking.networkmanager.enable = true;
+
+  # --- Locale / time ---
+  time.timeZone = "America/St_Johns";
+  i18n.defaultLocale = "en_CA.UTF-8";
+
+  # --- User ---
+  users.users.oronsw = {
+    isNormalUser = true;
+    description = "oronsaye Wellington";
+    extraGroups = [ "wheel" "networkmanager" ];
+    shell = pkgs.zsh;
+  };
+
+  programs.zsh.enable = true;
+
+  # --- Hyprland ---
+  programs.hyprland = {
+    enable = true;
+    xwayland.enable = true;
+    packages = inputs.hyprland.packages.${pkgs.system}.hyprland;
+    portalPackage = inputs.hyprland.packages.${system}.xdg-desktop-portal;
+  };
+
+  # --- System packages (keep minimal; user packages live in home.nix) ---
+  environment.systemPackages = with pkgs; [
+    git
+    curl
+  ];
+
+  services.openssh.enable = true;
+
+  # Set this to the NixOS release you FIRST installed (see your original
+  # /etc/nixos/configuration.nix). Do not change it on upgrades.
+  system.stateVersion = "26.11";
+}
