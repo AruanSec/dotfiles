@@ -39,6 +39,8 @@ in
     "hypr".source = link "hypr";
     "wofi".source = link "wofi";
   };
+  
+  programes.gh.enable = true;
 
   programs.git = {
     enable = true;
