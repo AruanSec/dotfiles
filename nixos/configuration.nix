@@ -51,7 +51,7 @@
   services.xserver.displayManager.lightdm.enable = true;
   services.desktopManager.budgie.enable = true;
   environment.budgie.excludePackages = [
-   pkgs.mate.mate-terminal
+   pkgs.mate-terminal
   ];
 
   programs.hyprland = {
