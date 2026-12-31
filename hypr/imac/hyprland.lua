@@ -1,0 +1,12 @@
+-- Main configuration file for Hyprland
+require("modules.environments")
+require("modules.monitors")
+require("modules.inputs")
+require("modules.decorations")
+require("modules.workspaces")
+require("modules.keybindings")
+require("modules.layers")
+require("modules.layouts")
+require("modules.misc")
+require("modules.workspacerules")
+require("modules.autostart")
