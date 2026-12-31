@@ -30,6 +30,7 @@ in
     ripgrep
     nodejs
     wl-clipboard
+    libreoffice-bin
   ];
 
   xdg.configFile = {
