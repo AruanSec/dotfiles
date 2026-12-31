@@ -108,8 +108,7 @@
 
 	packages = with pkgs; [
 	 nodejs
-         opencode
-	];
+	  ];
   };
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
@@ -166,7 +165,7 @@
      openssl
      curl
      obsidian
-     vscodium
+     vscodium libreoffice-bin
      unzip
      git gh
      tailscale
