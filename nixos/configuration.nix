@@ -173,7 +173,7 @@
      glow
      bitwarden-cli
      bws
-     jq
+     jq cargo rustc docker-sbx
      zsh
      eza
      bat
