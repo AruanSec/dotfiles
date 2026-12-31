@@ -165,7 +165,7 @@
      openssl
      curl
      obsidian
-     vscodium libreoffice-bin
+     vscodium libreoffice
      unzip
      git gh
      tailscale
