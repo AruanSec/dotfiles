@@ -41,7 +41,7 @@ in
     "wofi".source = link "wofi";
   };
   
-  programes.gh.enable = true;
+  programs.gh.enable = true;
 
   programs.git = {
     enable = true;
