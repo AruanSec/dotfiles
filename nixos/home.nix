@@ -1,4 +1,4 @@
-{ config, pkgs, username, ... }:
+{ config, pkgs, ... }:
 
 let
   # The repo must live here
@@ -9,8 +9,8 @@ let
   link = name: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${name}";
 in
 {
-  home.username = username;
-  home.homeDirectory = "/home/${username}";
+  home.username = oronsw;
+  home.homeDirectory = "/home/oronsw";
 
   # Leave this alone after the first switch
   home.stateVersion = "26.11";
@@ -30,7 +30,6 @@ in
     ripgrep
     nodejs
     wl-clipboard
-    libreoffice-bin
   ];
 
   xdg.configFile = {
