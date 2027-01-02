@@ -9,7 +9,7 @@ let
   link = name: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${name}";
 in
 {
-  home.username = oronsw;
+  home.username = "oronsw";
   home.homeDirectory = "/home/oronsw";
 
   # Leave this alone after the first switch
